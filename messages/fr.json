@@ -466,6 +466,35 @@
   "offline_saved": "Enregistré, sera synchronisé",
   "offline_undo_deferred": "L'annulation sera appliquée à la synchronisation",
   "offline_op_failed": "Une opération n'a pas pu être appliquée",
+  "offline_op_quarantined": "Un geste n'a pas pu être envoyé",
+  "quarantine_still_failing": "Toujours impossible à envoyer",
+  "quarantine_abandoned": "Geste abandonné",
+  "quarantine_title": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} geste n'a pas pu être envoyé",
+        "countPlural=*": "{count} gestes n'ont pas pu être envoyés"
+      }
+    }
+  ],
+  "quarantine_kind_consume": "Bouteille bue",
+  "quarantine_kind_adjust": "Stock ajusté",
+  "quarantine_kind_move": "Bouteille déplacée",
+  "quarantine_kind_unconsume": "Bouteille remise en cave",
+  "quarantine_kind_review": "Verdict",
+  "quarantine_with_review": "+ verdict",
+  "quarantine_retry": "Réessayer",
+  "quarantine_abandon": "Abandonner",
+  "quarantine_keep": "Garder",
+  "quarantine_abandon_title": "Abandonner ce geste ?",
+  "quarantine_abandon_body": "Ce geste ne sera jamais envoyé. S'il a déjà été pris en compte, corrigez le stock à la main.",
   "offline_pending": [
     {
       "declarations": [
@@ -611,7 +640,7 @@
   "notif_pref_phases_hint": "Un vin entre dans sa fenêtre de dégustation, atteint son apogée, passe à boire vite ou est passé.",
   "notif_pref_monthly": "Rappel mensuel",
   "notif_pref_monthly_hint": "Chaque mois, les bouteilles à ne pas oublier.",
-  "notif_schedule_hint": "Au plus une notification par jour, vers 18 h (fuseau horaire de votre compte : {timezone}).",
+  "notif_schedule_hint": "Au plus une notification par jour, vers 18 h, à l'heure de votre compte ({timezone}).",
   "notif_saved": "Préférences enregistrées.",
   "notif_this_device_title": "Cet appareil",
   "notif_btn_enable": "Activer les notifications",
@@ -662,5 +691,14 @@
   "phase_hint_peak": "Le meilleur moment pour l'ouvrir.",
   "phase_hint_ready": "Bon à boire, il peut encore progresser.",
   "phase_hint_too_young": "Trop jeune : il s'ouvre à partir de l'année indiquée.",
-  "phase_hint_unknown": "Pas encore de fenêtre : saisissez-la ou demandez une estimation à l'IA."
+  "phase_hint_unknown": "Pas encore de fenêtre : saisissez-la ou demandez une estimation à l'IA.",
+  "account_timezone_title": "Fuseau horaire",
+  "account_timezone_label": "Fuseau horaire du compte",
+  "account_timezone_hint": "Choisissez celui de l'endroit où vous vivez : il fixe l'heure du résumé quotidien (vers 18 h) et le jour où l'année change pour les phases.",
+  "account_timezone_submit": "Enregistrer le fuseau",
+  "account_timezone_success": "Fuseau horaire enregistré : {timezone}.",
+  "account_timezone_invalid": "Ce fuseau horaire est inconnu.",
+  "account_timezone_device": "Cet appareil est à l'heure de {timezone}.",
+  "account_timezone_use_device": "Utiliser ce fuseau",
+  "notif_schedule_change": "Changer de fuseau horaire"
 }

@@ -13,6 +13,7 @@ Le `docker-compose.yml` fourni lance, à côté de l'application, un conteneur `
 - **Quoi** : une paire de fichiers de même horodatage UTC, `apogee-<TS>.sqlite` (la base) et `apogee-photos-<TS>.tar.gz` (les photos, absent tant que `data/photos/` n'existe pas), avec `<TS>` de la forme `20261120T030000Z`. La base est copiée avec la commande `.backup` de SQLite : l'instantané est cohérent même si l'application écrit au même moment.
 - **Vérification** : après chaque copie, la base est contrôlée (`PRAGMA integrity_check`) et l'archive est relue. Une sauvegarde qui échoue est signalée dans les journaux (`docker logs apogee-backup`, ligne `backup FAILED`) et ne supprime jamais les anciennes.
 - **Rotation** : les 30 dernières bases et les 30 dernières archives sont conservées, classées par leur horodatage (`BACKUP_RETENTION` dans `.env` pour changer). Seuls les fichiers au nom horodaté sont concernés : une copie nommée à la main (voir plus bas) n'est jamais supprimée. La rotation n'a lieu que si toute la sauvegarde a réussi : si l'archive des photos échoue chaque nuit, les anciens instantanés de base s'accumulent sans être supprimés. Surveillez `docker logs apogee-backup`.
+- **Ménage des photos** : chaque jour, à partir de 14 h (heure de `TZ`), l'application supprime les photos qu'aucune fiche n'utilise depuis plus de 7 jours. Une photo supprimée reste dans les archives faites avant sa suppression (environ un mois avec la rétention de 30 par défaut). Les suppressions apparaissent dans `docker logs apogee` (préfixe `[photos]`). Ce ménage a lieu loin de la sauvegarde de 3 h par défaut : si vous changez `BACKUP_SCHEDULE`, ne la placez pas entre 14 h et 15 h. Si l'application redémarre après 14 h, le ménage a lieu 10 minutes plus tard.
 - **Écriture** : chaque fichier est d'abord écrit sous un nom caché `.apogee-<TS>….partial`, vérifié, puis renommé. Un arrêt en pleine sauvegarde ne laisse donc jamais de fichier non vérifié sous un vrai nom ; les `.partial` résiduels sont supprimés au démarrage suivant.
 
 Le conteneur lit `./data` en lecture seule : il ne peut pas abîmer vos données. Il attend que l'application soit en bonne santé avant de démarrer : sur une installation neuve, la première vraie sauvegarde a lieu dès que l'application a créé sa base. Il a besoin que l'application ait déjà tourné au moins une fois ; si vous voyez `backup FAILED` juste après avoir restauré ou déplacé `data/`, démarrez l'application puis lancez une sauvegarde à la demande.
@@ -69,15 +70,18 @@ tar -xzf backups/apogee-photos-<TS>.tar.gz -C data   # recrée data/photos/ ; sa
 docker compose start apogee
 ```
 
-Sous Windows (PowerShell, à la racine du dépôt) ; `chown` est inutile avec Docker Desktop :
+Sous Windows (PowerShell, à la racine du dépôt) :
 
 ```powershell
 docker compose stop apogee
 Remove-Item data\apogee.sqlite-wal, data\apogee.sqlite-shm -ErrorAction SilentlyContinue
 Copy-Item backups\apogee-<TS>.sqlite data\apogee.sqlite -Force
 tar -xzf backups\apogee-photos-<TS>.tar.gz -C data   # sans archive, sautez cette ligne
+docker run --rm -v ${PWD}\data:/data alpine:3 chown -R 1000:1000 /data
 docker compose start apogee
 ```
+
+Ne sautez pas la ligne `chown`. Avec Docker Desktop, `Copy-Item` recopie aussi le propriétaire du fichier de sauvegarde, créé par root dans le conteneur `apogee-backup`. La base restaurée apparaît alors `root:root` en lecture seule pour l'application (uid 1000). Celle-ci s'arrête au démarrage avec `attempt to write a readonly database`.
 
 Supprimez toujours les fichiers `-wal` et `-shm` avant la copie : la base est en mode WAL, et un WAL résiduel rejoué sur le fichier restauré pourrait le corrompre ou mélanger d'anciennes données. Restaurez les photos pendant que le conteneur est arrêté ; si `data/photos/` contient déjà des fichiers, l'extraction les complète ou les remplace par ceux de la sauvegarde.
 

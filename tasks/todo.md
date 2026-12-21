@@ -88,6 +88,22 @@ Design : `docs/superpowers/specs/2026-12-20-accords-mets-vins-design.md`, plan :
 - Choix : en-tête `x-apogee-user` refusé par le serveur (409) s'il ne correspond pas à la session ; annulation d'un geste déjà tenté = rejeu puis opération inverse ; délai de 4 s seulement à l'ouverture des pages ; `start_url` `/app` avec `id` `/`.
 - Petites dettes notées : résultats de Background Sync non affichés si aucun onglet ouvert, déplacement hors ligne vers un emplacement non affiché, cache de pages sans limite, date du bandeau = dernier chargement en ligne, un geste rejeté indéfiniment (5xx) bloque la file.
 
+## File de gestes : envoi en arrière-plan (#23) et quarantaine (2026-11-23)
+Spec : `docs/superpowers/specs/2026-11-23-file-gestes-design.md` — plan : `docs/superpowers/plans/2026-11-23-file-gestes.md`
+- [x] Task 1 : essais pendant l'événement `sync` (2, 4, 8, 15, 30, 60 s, échéance 150 s)
+- [x] Task 2 : coups et quarantaine dans la file IndexedDB
+- [x] Task 3 : synchro, coup imputable (sonde `/healthz` 2xx ; 502/503/504 par la sonde), envoi seul, quarantaine
+- [x] Task 4 : état de quarantaine, « Réessayer », « Abandonner »
+- [x] Task 5 : bloc des gestes bloqués dans `/app`
+- [x] Revue finale (opus) + vague de corrections : disjoncteur avec canari, panneau, a11y, doc
+- [ ] Revérifier R-3 sur le téléphone après déploiement (`applied_ops.applied_at`)
+
+### Revue
+- 5 tâches relues une à une (1 boucle de correction), revue finale de branche, vague de corrections relue.
+- `npx vitest run` 810/810, `npm run check` 0 erreur. Au navigateur (375 px, base jetable) : quarantaine avec verdict retenu, gestes suivants envoyés, « Réessayer » (échec puis succès, verdict envoyé après le « Bue »), « Abandonner » avec confirmation. Dans Chromium, appli fermée : le vrai événement `sync` part au retour du réseau, échoue deux fois puis passe à 2 s et 4 s.
+- Dependabot : 0 alerte ouverte, 0 PR ; `npm audit` 0 vulnérabilité.
+- Rotation du canari ajoutée (trois gestes fautifs d'affilée ne bloquent plus la file), relue. Reste connu : un 2xx de rejeu peut refermer le disjoncteur pendant une panne d'écriture ; le panneau ne nomme pas le vin.
+
 ## Revue (accords mets-vins, 2026-12-20)
 - Exécution dans la session, puis revue finale de branche par un relecteur neuf : 1 point important et 3 mineurs corrigés, 1 mineur laissé.
 - Vitest : 851 réussis sur 852 ; `npm run check` 0 erreur, `npm run build` OK. Seul échec, déjà présent avant le chantier : `backup-script.test.ts` (0 ligne lue au lieu de 1 dans la copie, base montée depuis un dossier Windows).
