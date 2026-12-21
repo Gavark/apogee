@@ -1,5 +1,6 @@
 import type { WindowYears } from '$lib/phase';
 import type { Color } from '$lib/server/wines';
+import type { PairingCourse, PairingInput } from './pairing';
 
 export type AiConfidence = 'low' | 'medium' | 'high';
 
@@ -66,4 +67,6 @@ export interface AiProvider {
   /** Throws AiError. */
   /** `model` is the model that actually answered (it can differ from the configured one after a fallback). */
   analyzeLabel(input: AnalyzeInput): Promise<{ analysis: LabelAnalysis; model: string }>;
+  /** Same contract: throws AiError, `model` is the one that answered. Only wines of `input.wines` come back. */
+  suggestPairings(input: PairingInput): Promise<{ courses: PairingCourse[]; model: string }>;
 }

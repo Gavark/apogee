@@ -55,7 +55,8 @@ describe('testAiProvider', () => {
 
   it('AiError → son code ; autre exception → unavailable', async () => {
     expect(await testAiProvider(fakeProvider(new AiError('auth', 401)))).toEqual({ ok: false, error: 'auth' });
-    const boom = { name: 'x', model: 'm', analyzeLabel: async () => { throw new Error('boom'); } };
+    const fail = async () => { throw new Error('boom'); };
+    const boom = { name: 'x', model: 'm', analyzeLabel: fail, suggestPairings: fail };
     expect(await testAiProvider(boom)).toEqual({ ok: false, error: 'unavailable' });
   });
 
