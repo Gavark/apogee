@@ -93,7 +93,7 @@ Normalisation serveur (fonction pure, testée), qui ne fait jamais confiance à 
 
 `POST /api/pairing`, corps JSON `{ "menu": string }`, réservé à un utilisateur connecté (401 JSON sinon, comme `/api/label/analyze`).
 
-- Succès : `{ ok: true, courses: [{ dish, wines: [{ row: CellarRow, reason }], note }], model }`. Le serveur recharge les `CellarRow` des vins retenus (stock, lots, phase à jour) pour que le client les affiche avec les composants existants.
+- Succès : `{ ok: true, courses: [{ dish, wines: [{ wineId, producer, cuvee, vintage, reason }], note }], model }`. Le client retrouve stock, lots et phase dans les données à jour de la page (rechargées après la réponse) ; l'identité renvoyée ne sert qu'à nommer un vin épuisé depuis. Précisé au moment du plan (2026-12-20).
 - Échec : `{ ok: false, error }` avec les codes de l'IA existants (`not_configured`, `auth`, `rate_limited`, `refused`, `invalid_response`, `unavailable`), plus `limit_reached` et `empty_cellar` (aucune bouteille en stock). Entrée invalide (texte vide ou trop long, JSON invalide) → 400 `invalid_request`.
 
 ### Erreurs affichées
