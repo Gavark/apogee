@@ -36,6 +36,18 @@ describe('aiStatus', () => {
     insert(h1, utcMidnight - 1, '{}'); // hier : ignoré
     expect(aiStatus(tdb.db, {}, now).analysesToday).toBe(2);
   });
+
+  it('compte à part les accords réussis du jour, en UTC', () => {
+    const h = makeHousehold(tdb);
+    const now = new Date();
+    const utcMidnight = Math.floor(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) / 1000);
+    const add = (createdAt: number, errorCode: string | null) =>
+      tdb.db.insert(tdb.schema.pairingRequests).values({ householdId: h, errorCode, createdAt }).run();
+    add(utcMidnight, null);
+    add(utcMidnight + 5, 'refused'); // échec : ignoré
+    add(utcMidnight - 1, null); // hier : ignoré
+    expect(aiStatus(tdb.db, {}, now)).toMatchObject({ pairingsToday: 1, analysesToday: 0 });
+  });
 });
 
 describe('testAiProvider', () => {
@@ -55,7 +67,8 @@ describe('testAiProvider', () => {
 
   it('AiError → son code ; autre exception → unavailable', async () => {
     expect(await testAiProvider(fakeProvider(new AiError('auth', 401)))).toEqual({ ok: false, error: 'auth' });
-    const boom = { name: 'x', model: 'm', analyzeLabel: async () => { throw new Error('boom'); } };
+    const fail = async () => { throw new Error('boom'); };
+    const boom = { name: 'x', model: 'm', analyzeLabel: fail, suggestPairings: fail };
     expect(await testAiProvider(boom)).toEqual({ ok: false, error: 'unavailable' });
   });
 

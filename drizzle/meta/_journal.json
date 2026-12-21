@@ -43,6 +43,13 @@
       "when": 1795430412753,
       "tag": "0005_mighty_famine",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797815550984,
+      "tag": "0006_flaky_dracula",
+      "breakpoints": true
     }
   ]
 }

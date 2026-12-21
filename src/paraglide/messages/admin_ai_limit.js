@@ -10,7 +10,7 @@ import { getLocale, experimentalStaticLocale } from '../runtime.js';
 /**
 * | output |
 * | --- |
-* | "Limit: {count} analyses per day and per household" |
+* | "Limit: {count} requests per day and per household (labels and pairings)" |
 *
 * @param {Admin_Ai_LimitInputs} inputs
 * @param {{ locale?: "fr" | "en" }} options
@@ -18,6 +18,6 @@ import { getLocale, experimentalStaticLocale } from '../runtime.js';
 */
 export const admin_ai_limit = /** @type {((inputs: Admin_Ai_LimitInputs, options?: { locale?: "fr" | "en" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Admin_Ai_LimitInputs, { locale?: "fr" | "en" }, {}>} */ ((i, options = {}) => {
 	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "en") return /** @type {LocalizedString} */ (`Limit: ${i?.count} analyses per day and per household`)
-	return /** @type {LocalizedString} */ (`Limite : ${i?.count} analyses par jour et par foyer`)
+	if (locale === "en") return /** @type {LocalizedString} */ (`Limit: ${i?.count} requests per day and per household (labels and pairings)`)
+	return /** @type {LocalizedString} */ (`Limite : ${i?.count} demandes par jour et par foyer (étiquettes et accords)`)
 });

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createOpenAiCompatibleProvider } from '$lib/server/ai/openai-compatible';
+import type { PairingInput } from '$lib/server/ai/pairing';
 import type { AnalyzeInput } from '$lib/server/ai/types';
 
 const input: AnalyzeInput = {
@@ -130,5 +131,37 @@ describe('openai-compatible provider', () => {
     const { analysis: res } = await provider.analyzeLabel(input);
     expect(res.vintage).toBeNull();
     expect(res.confidence).toBe('medium');
+  });
+});
+
+describe('openai-compatible provider : suggestPairings', () => {
+  const pairing: PairingInput = {
+    menu: 'raclette',
+    wines: [{ id: 5, producer: 'Domaine X', cuvee: null, appellation: 'Savoie', region: null, country: null, color: 'white', vintage: 2022, grapes: null, formatCl: 75, phase: 'ready', bottles: 1, notes: null }],
+    locale: 'en',
+    currentYear: 2026
+  };
+  const answer = { courses: [{ dish: 'Raclette', wines: [{ wine_id: 5, reason: 'Crisp.' }], note: null }] };
+
+  it('json_object, schéma dans le message, aucune image', async () => {
+    const { fetchMock, provider } = make(async () => reply(JSON.stringify(answer)));
+    expect(await provider.suggestPairings(pairing)).toEqual({
+      courses: [{ dish: 'Raclette', wines: [{ wineId: 5, reason: 'Crisp.' }], note: null }],
+      model: 'llava'
+    });
+    const body = JSON.parse((fetchMock.mock.calls[0] as [string, RequestInit])[1].body as string);
+    expect(body.response_format).toEqual({ type: 'json_object' });
+    const parts = body.messages[1].content;
+    expect(parts).toHaveLength(1);
+    expect(parts[0].type).toBe('text');
+    expect(parts[0].text).toContain('raclette');
+    expect(parts[0].text).toContain('"wine_id"');
+  });
+
+  it('401 → auth ; JSON invalide → invalid_response', async () => {
+    const denied = make(async () => new Response('x', { status: 401 }));
+    await expect(denied.provider.suggestPairings(pairing)).rejects.toMatchObject({ code: 'auth', status: 401 });
+    const broken = make(async () => reply('pas du json'));
+    await expect(broken.provider.suggestPairings(pairing)).rejects.toMatchObject({ code: 'invalid_response' });
   });
 });

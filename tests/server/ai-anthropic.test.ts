@@ -3,6 +3,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { createAnthropicClient, createAnthropicProvider } from '$lib/server/ai/anthropic';
 import { AiError, type AnalyzeInput } from '$lib/server/ai/types';
 import { LABEL_JSON_SCHEMA } from '$lib/server/ai/contract';
+import { PAIRING_JSON_SCHEMA, type PairingInput } from '$lib/server/ai/pairing';
 
 const KEY = 'sk-ant-secret-key';
 const input: AnalyzeInput = {
@@ -154,6 +155,51 @@ describe('anthropic provider', () => {
     });
     const err = await provider.analyzeLabel(input).catch((e) => e);
     expect(err).toMatchObject({ code: 'unavailable' });
+    expect(err.message).not.toContain(KEY);
+  });
+});
+
+describe('anthropic provider : suggestPairings', () => {
+  const pairing: PairingInput = {
+    menu: 'poulet rôti',
+    wines: [{ id: 5, producer: 'Domaine X', cuvee: null, appellation: 'Volnay', region: null, country: null, color: 'red', vintage: 2019, grapes: null, formatCl: 75, phase: 'peak', bottles: 1, notes: null }],
+    locale: 'fr',
+    currentYear: 2026
+  };
+  const answer = { courses: [{ dish: 'Poulet rôti', wines: [{ wine_id: 5, reason: 'Fin.' }, { wine_id: 99, reason: 'x' }], note: null }] };
+
+  it('envoie le schéma des accords, effort low, fallbacks default, un seul bloc texte', async () => {
+    const { create, provider } = setup({ ...ok(JSON.stringify(answer)), model: 'served-x' });
+    const res = await provider.suggestPairings(pairing);
+    expect(res).toEqual({
+      courses: [{ dish: 'Poulet rôti', wines: [{ wineId: 5, reason: 'Fin.' }], note: null }],
+      model: 'served-x'
+    });
+    const arg = firstArg(create);
+    expect(arg.model).toBe('claude-opus-5-5');
+    expect(arg.fallbacks).toBe('default');
+    expect(arg.output_config).toEqual({ effort: 'low', format: { type: 'json_schema', schema: PAIRING_JSON_SCHEMA } });
+    expect(arg.messages[0].content).toHaveLength(1);
+    expect(arg.messages[0].content[0].type).toBe('text');
+    expect(arg.messages[0].content[0].text).toContain('poulet rôti');
+  });
+
+  it.each([
+    ['refusal', { stop_reason: 'refusal', content: [] }, 'refused'],
+    ['max_tokens', { stop_reason: 'max_tokens', content: [{ type: 'text', text: '{"a' }] }, 'invalid_response'],
+    ['texte non JSON', ok('pas du json'), 'invalid_response'],
+    ['aucun plat', ok('{"courses":[]}'), 'invalid_response']
+  ])('échec : %s', async (_n, result, code) => {
+    await expect(setup(result).provider.suggestPairings(pairing)).rejects.toMatchObject({ code });
+  });
+
+  it('429 → rate_limited, sans fuite de la clé', async () => {
+    const { provider } = setup(() => {
+      throw new Anthropic.RateLimitError(429, {}, 'slow ' + KEY, new Headers());
+    });
+    const err = await provider.suggestPairings(pairing).catch((e) => e);
+    expect(err).toBeInstanceOf(AiError);
+    expect(err).toMatchObject({ code: 'rate_limited', status: 429 });
     expect(err.message).not.toContain(KEY);
   });
 });

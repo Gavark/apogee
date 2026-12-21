@@ -120,6 +120,7 @@
               : m.admin_ai_limit({ count: data.ai.dailyLimit })}
           </li>
           <li>{m.admin_ai_today({ count: data.ai.analysesToday })}</li>
+          <li>{m.admin_ai_pairings_today({ count: data.ai.pairingsToday })}</li>
         </ul>
       {:else}
         <p class="muted">{m.admin_ai_off()}</p>

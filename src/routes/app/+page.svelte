@@ -7,6 +7,7 @@
   import PhaseLegend from '$lib/components/PhaseLegend.svelte';
   import PhaseBadge from '$lib/components/PhaseBadge.svelte';
   import WineRow from '$lib/components/WineRow.svelte';
+  import MealPairing from '$lib/components/MealPairing.svelte';
   import AiEstimateSheet from '$lib/components/AiEstimateSheet.svelte';
   import { applyPending } from '$lib/offline/overlay';
   import { pendingOps } from '$lib/offline/pending.svelte';
@@ -55,6 +56,9 @@
     <Button href="/app/add">{m.home_empty_action()}</Button>
   </EmptyState>
 {:else}
+  {#if data.aiEnabled && data.user}
+    <div class="pairing"><MealPairing rows={sections.flatMap((s) => s.rows)} userId={data.user.id} /></div>
+  {/if}
   {#if sections.length > 1}
     <div class="chips" role="group" aria-label={m.home_filter_label()}>
       <button type="button" class="chip" class:on={!filtering} aria-pressed={!filtering} onclick={() => (selected = [])}>
@@ -117,6 +121,7 @@
   .title-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
   h1 { margin: 0; }
   .muted { margin: 0; color: var(--c-text-muted); }
+  .pairing { margin-bottom: var(--s-4); }
   .chips {
     display: flex;
     gap: var(--s-2);

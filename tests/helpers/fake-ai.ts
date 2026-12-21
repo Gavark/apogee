@@ -1,3 +1,4 @@
+import type { PairingCourse, PairingInput } from '../../src/lib/server/ai/pairing';
 import { AiError, type AiProvider, type AnalyzeInput, type LabelAnalysis } from '../../src/lib/server/ai/types';
 
 export function sampleAnalysis(overrides: Partial<LabelAnalysis> = {}): LabelAnalysis {
@@ -19,20 +20,28 @@ export function sampleAnalysis(overrides: Partial<LabelAnalysis> = {}): LabelAna
   };
 }
 
-/** A provider that returns `result`, or throws it when it is an AiError. Records every call. */
+/** A provider that returns `result` (labels) and `pairing`, or throws them when they are an AiError. Records every call. */
 export function fakeProvider(
   result: LabelAnalysis | AiError,
-  servedModel = 'fake-model'
-): AiProvider & { calls: AnalyzeInput[] } {
+  servedModel = 'fake-model',
+  pairing: PairingCourse[] | AiError = []
+): AiProvider & { calls: AnalyzeInput[]; pairingCalls: PairingInput[] } {
   const calls: AnalyzeInput[] = [];
+  const pairingCalls: PairingInput[] = [];
   return {
     name: 'fake',
     model: 'fake-model',
     calls,
+    pairingCalls,
     async analyzeLabel(input: AnalyzeInput) {
       calls.push(input);
       if (result instanceof AiError) throw result;
       return { analysis: result, model: servedModel };
+    },
+    async suggestPairings(input: PairingInput) {
+      pairingCalls.push(input);
+      if (pairing instanceof AiError) throw pairing;
+      return { courses: pairing, model: servedModel };
     }
   };
 }

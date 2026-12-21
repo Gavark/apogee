@@ -1,8 +1,8 @@
-import { and, eq, gte, inArray, isNotNull, or, sql } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 import * as schema from './db/schema';
 import { NotFoundError, type HouseholdCtx } from './context';
-import { zonedParts } from './timezone';
+import { countAiCallsToday } from './ai-quota';
 import { cleanupQuietly, deletePhoto, isHouseholdPhotoPath, readPhoto, savePhoto, type PhotoMime } from './photos';
 import { AiError, type AiErrorCode, type AiProvider, type LabelAnalysis, type LabelHints } from './ai/types';
 
@@ -13,35 +13,6 @@ const { labelAnalyses } = schema;
 export type AnalysisOutcome =
   | { ok: true; analysisId: number; analysis: LabelAnalysis; model: string }
   | { ok: false; analysisId: number | null; error: AiErrorCode | 'limit_reached' | 'invalid_photo' };
-
-/** Unix timestamp (seconds) of the start of the local day containing `now` in `timeZone`. */
-function startOfLocalDay(now: Date, timeZone: string): number {
-  const { y, mo, d, offsetMs } = zonedParts(now.getTime(), timeZone);
-  const localMidnightAsUtc = Date.UTC(y, mo - 1, d);
-  // The offset may differ at midnight (DST change that day): refine once.
-  let start = localMidnightAsUtc - offsetMs;
-  start = localMidnightAsUtc - zonedParts(start, timeZone).offsetMs;
-  return Math.floor(start / 1000);
-}
-
-const BILLED_ERRORS: string[] = ['invalid_response', 'refused'];
-
-/** Billed analyses (a result, or an unusable/refused answer) of the household since local midnight. */
-export function countAnalysesToday(db: DB, householdId: number, timeZone: string, now: Date = new Date()): number {
-  const start = startOfLocalDay(now, timeZone);
-  return db
-    .select({ n: sql<number>`count(*)` })
-    .from(labelAnalyses)
-    .where(
-      and(
-        eq(labelAnalyses.householdId, householdId),
-        // Billed failures (the provider answered but unusable) count; network/auth/rate-limit ones do not.
-        or(isNotNull(labelAnalyses.result), inArray(labelAnalyses.errorCode, BILLED_ERRORS)),
-        gte(labelAnalyses.createdAt, start)
-      )
-    )
-    .get()!.n;
-}
 
 type StoreRow = { photoPath: string | null; result?: string; errorCode?: string; model?: string };
 
@@ -100,7 +71,7 @@ export async function analyzeAndStore(
       return { ok: false, analysisId, error: 'not_configured' };
     }
 
-    if (input.dailyLimit > 0 && countAnalysesToday(db, ctx.householdId, input.timeZone) >= input.dailyLimit) {
+    if (input.dailyLimit > 0 && countAiCallsToday(db, ctx.householdId, input.timeZone) >= input.dailyLimit) {
       const analysisId = insertRow(db, ctx, { photoPath, errorCode: 'limit_reached' });
       return { ok: false, analysisId, error: 'limit_reached' };
     }

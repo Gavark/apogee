@@ -214,3 +214,24 @@ export const notificationLog = sqliteTable(
     detectedIdx: index('notification_log_detected_at').on(t.detectedAt)
   })
 );
+
+/** One row per pairing request, for the daily limit. Neither the menu nor the answer is stored. */
+export const pairingRequests = sqliteTable(
+  'pairing_requests',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    householdId: integer('household_id')
+      .notNull()
+      .references(() => households.id, { onDelete: 'cascade' }),
+    userId: integer('user_id').references(() => users.id, { onDelete: 'set null' }),
+    /** Number of dishes answered. Null when the request failed. */
+    courses: integer('courses'),
+    model: text('model'),
+    /** Null on success. */
+    errorCode: text('error_code'),
+    createdAt: integer('created_at').notNull().default(sql`(unixepoch())`)
+  },
+  (t) => ({
+    householdCreatedIdx: index('pairing_requests_household_created').on(t.householdId, t.createdAt)
+  })
+);

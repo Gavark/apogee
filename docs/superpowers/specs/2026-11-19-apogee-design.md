@@ -33,7 +33,8 @@ Le projet est auto-hébergé (Docker), pas un SaaS.
 **Non-objectifs (v1)**
 - Vue en grille des casiers (case par case) — envisagée plus tard.
 - Cotation, valeur de revente, marché, achat/vente.
-- Partage public de cave, réseau social, accords mets-vins.
+- Partage public de cave, réseau social, accords mets-vins (accords : levé le 2026-12-20, voir
+  `2026-12-20-accords-mets-vins-design.md`).
 - Paiement, abonnements, facturation de l'usage IA.
 
 **Anti-objectifs** (échecs même si « ça marche »)

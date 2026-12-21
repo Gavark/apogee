@@ -57,6 +57,18 @@ Détail : `docs/superpowers/plans/2026-11-20-apogee-p2b-sauvegarde.md`
   - [ ] 6 PR Dependabot de mises à jour majeures à trancher (session dédiée)
   - [ ] Essai hors ligne sur le téléphone de l'utilisateur après déploiement (démarrage depuis l'icône sans réseau)
 
+## Accords mets-vins
+Design : `docs/superpowers/specs/2026-12-20-accords-mets-vins-design.md`, plan : `docs/superpowers/plans/2026-12-20-accords-mets-vins.md`
+- [x] Task 1 : contrat IA, prompt et connecteurs
+- [x] Task 2 : traces des demandes, limite quotidienne commune (migration `0006`)
+- [x] Task 3 : service et route `POST /api/pairing`
+- [x] Task 4 : client et mémoire de la dernière proposition
+- [x] Task 5 : panneau « Accorder avec un repas » sur « Quoi ouvrir », README
+- [x] Revue finale et corrections
+- [x] Dependabot : 0 alerte, `npm audit` 0
+- [ ] PR Dependabot #32 (12 mises à jour mineures, CI verte) à fusionner à part
+- [ ] PR et déploiement
+
 ## Revue (plan 1, 2026-11-20)
 - 13 tâches, chacune relue (spec + qualité) ; 6 boucles de correction ; revue finale de branche (opus) puis une vague de 13 corrections relue.
 - `npm test` 294/294, `npm run check` 0 erreur, `npm run build` OK, image Docker construite et testée (healthz, redirection /setup).
@@ -91,3 +103,10 @@ Spec : `docs/superpowers/specs/2026-11-23-file-gestes-design.md` — plan : `doc
 - `npx vitest run` 810/810, `npm run check` 0 erreur. Au navigateur (375 px, base jetable) : quarantaine avec verdict retenu, gestes suivants envoyés, « Réessayer » (échec puis succès, verdict envoyé après le « Bue »), « Abandonner » avec confirmation. Dans Chromium, appli fermée : le vrai événement `sync` part au retour du réseau, échoue deux fois puis passe à 2 s et 4 s.
 - Dependabot : 0 alerte ouverte, 0 PR ; `npm audit` 0 vulnérabilité.
 - Rotation du canari ajoutée (trois gestes fautifs d'affilée ne bloquent plus la file), relue. Reste connu : un 2xx de rejeu peut refermer le disjoncteur pendant une panne d'écriture ; le panneau ne nomme pas le vin.
+
+## Revue (accords mets-vins, 2026-12-20)
+- Exécution dans la session, puis revue finale de branche par un relecteur neuf : 1 point important et 3 mineurs corrigés, 1 mineur laissé.
+- Vitest : 851 réussis sur 852 ; `npm run check` 0 erreur, `npm run build` OK. Seul échec, déjà présent avant le chantier : `backup-script.test.ts` (0 ligne lue au lieu de 1 dans la copie, base montée depuis un dossier Windows).
+- Parcours vérifiés au navigateur intégré (Chrome non connecté) avec de vrais appels à l'IA (environ 7 s pour 3 plats).
+- Non vérifié : vrai mode hors ligne avec le service worker (seulement l'événement `offline`), Ollama.
+- Petite dette : `admin_ai_limit_unlimited` parle encore d'« analyses illimitées ».
