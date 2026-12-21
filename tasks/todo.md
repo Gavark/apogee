@@ -57,6 +57,18 @@ Détail : `docs/superpowers/plans/2026-11-20-apogee-p2b-sauvegarde.md`
   - [ ] 6 PR Dependabot de mises à jour majeures à trancher (session dédiée)
   - [ ] Essai hors ligne sur le téléphone de l'utilisateur après déploiement (démarrage depuis l'icône sans réseau)
 
+## Accords mets-vins
+Design : `docs/superpowers/specs/2026-12-20-accords-mets-vins-design.md`, plan : `docs/superpowers/plans/2026-12-20-accords-mets-vins.md`
+- [x] Task 1 : contrat IA, prompt et connecteurs
+- [x] Task 2 : traces des demandes, limite quotidienne commune (migration `0006`)
+- [x] Task 3 : service et route `POST /api/pairing`
+- [x] Task 4 : client et mémoire de la dernière proposition
+- [x] Task 5 : panneau « Accorder avec un repas » sur « Quoi ouvrir », README
+- [x] Revue finale et corrections
+- [x] Dependabot : 0 alerte, `npm audit` 0
+- [ ] PR Dependabot #32 (12 mises à jour mineures, CI verte) à fusionner à part
+- [ ] PR et déploiement
+
 ## Revue (plan 1, 2026-11-20)
 - 13 tâches, chacune relue (spec + qualité) ; 6 boucles de correction ; revue finale de branche (opus) puis une vague de 13 corrections relue.
 - `npm test` 294/294, `npm run check` 0 erreur, `npm run build` OK, image Docker construite et testée (healthz, redirection /setup).
@@ -75,3 +87,10 @@ Détail : `docs/superpowers/plans/2026-11-20-apogee-p2b-sauvegarde.md`
 - `npm test` 708/708, `npm run check` 0 erreur, `npm run build` OK. Deux essais réels hors ligne (Chromium, base jetable) : lecture en cache + bandeau, démarrage depuis `/` sans réseau, « Bue » optimiste et resynchro sans doublon, annulation avant envoi et annulation différée conservée après fermeture, avertissement à la déconnexion, cache vidé et non servi à un autre compte.
 - Choix : en-tête `x-apogee-user` refusé par le serveur (409) s'il ne correspond pas à la session ; annulation d'un geste déjà tenté = rejeu puis opération inverse ; délai de 4 s seulement à l'ouverture des pages ; `start_url` `/app` avec `id` `/`.
 - Petites dettes notées : résultats de Background Sync non affichés si aucun onglet ouvert, déplacement hors ligne vers un emplacement non affiché, cache de pages sans limite, date du bandeau = dernier chargement en ligne, un geste rejeté indéfiniment (5xx) bloque la file.
+
+## Revue (accords mets-vins, 2026-12-20)
+- Exécution dans la session, puis revue finale de branche par un relecteur neuf : 1 point important et 3 mineurs corrigés, 1 mineur laissé.
+- Vitest : 851 réussis sur 852 ; `npm run check` 0 erreur, `npm run build` OK. Seul échec, déjà présent avant le chantier : `backup-script.test.ts` (0 ligne lue au lieu de 1 dans la copie, base montée depuis un dossier Windows).
+- Parcours vérifiés au navigateur intégré (Chrome non connecté) avec de vrais appels à l'IA (environ 7 s pour 3 plats).
+- Non vérifié : vrai mode hors ligne avec le service worker (seulement l'événement `offline`), Ollama.
+- Petite dette : `admin_ai_limit_unlimited` parle encore d'« analyses illimitées ».
