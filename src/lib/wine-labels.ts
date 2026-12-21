@@ -44,6 +44,19 @@ const REESTIMATE_ERRORS: Record<string, () => string> = {
 /** Same codes as `aiErrorMessage`, worded for re-estimating an existing wine (no "enter the wine" advice). */
 export const reestimateErrorMessage = (code: string): string => (REESTIMATE_ERRORS[code] ?? m.ai_est_error_default)();
 
+const PAIRING_ERRORS: Record<string, () => string> = {
+  limit_reached: m.pairing_error_limit,
+  refused: m.pairing_error_refused,
+  invalid_response: m.pairing_error_invalid,
+  empty_cellar: m.pairing_error_empty,
+  not_configured: m.ai_est_error_not_configured,
+  auth: m.ai_est_error_auth,
+  rate_limited: m.ai_est_error_rate_limited
+};
+
+/** The user-facing message for a failed pairing request (unknown codes read as "try again later"). */
+export const pairingErrorMessage = (code: string): string => (PAIRING_ERRORS[code] ?? m.pairing_error_default)();
+
 export const confidenceLabel = (c: string | null): string =>
   c === 'high'
     ? m.add_ai_confidence_high()

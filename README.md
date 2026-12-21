@@ -47,6 +47,7 @@ Elle s'installe sur votre propre serveur avec Docker, et vos données restent ch
 - **Quoi ouvrir** : les bouteilles en stock groupées par phase (Ne tardez plus, À boire vite, À l'apogée, Prêt, Patience), avec des filtres cumulables.
 - **Fenêtre de dégustation** par vin : à boire à partir de, apogée, à boire avant. Vous la saisissez, ou l'IA l'estime.
 - **Photo d'étiquette** (facultatif) : l'IA lit l'étiquette et pré-remplit la fiche, que vous corrigez avant d'enregistrer. Anthropic, ou toute API compatible OpenAI, y compris un Ollama local.
+- **Accords mets-vins** (facultatif, même IA) : décrivez un plat, un menu ou une occasion, et l'IA propose, plat par plat, jusqu'à 3 bouteilles de votre cave avec la raison de chaque accord.
 - **Stock par lieu** et par emplacement (cave, cellier, casier A3…), avec des gestes rapides : Bue, +/−, déplacer, annuler.
 - **Cave** : recherche, filtres par lieu, couleur et phase, historique des bouteilles bues.
 - **Hors ligne** : consultation et gestes de stock sans réseau, envoyés au retour de la connexion.
@@ -95,7 +96,7 @@ L'inscription se fait uniquement sur invitation. Les membres d'un foyer invitent
 | `AI_API_KEY` | (vide) | Clé d'API du fournisseur. Facultative pour un serveur local (Ollama). |
 | `AI_MODEL` | `claude-opus-5-5` (Anthropic) | Modèle utilisé. Obligatoire avec `openai-compatible`. |
 | `AI_BASE_URL` | (vide) | Adresse de l'API, obligatoire avec `openai-compatible` (par exemple `https://api.openai.com/v1`). |
-| `AI_DAILY_LIMIT_PER_HOUSEHOLD` | `100` | Analyses facturées par jour et par foyer (réussies, ou réponse refusée / inexploitable). `0` = illimité. |
+| `AI_DAILY_LIMIT_PER_HOUSEHOLD` | `100` | Demandes à l'IA facturées par jour et par foyer, étiquettes et accords confondus (réussies, ou réponse refusée / inexploitable). `0` = illimité. |
 | `VAPID_SUBJECT` | `mailto:admin@` + domaine de `ORIGIN` | Contact transmis aux services de notification push, au format `mailto:vous@exemple.fr`. Facultatif. |
 | `PHOTOS_DIR` | `photos/` à côté de la base (`/data/photos` dans l'image) | Dossier des photos d'étiquettes, dans le volume de données. À ne pas changer avec Docker. |
 | `BACKUP_RETENTION` | `30` | Nombre de sauvegardes conservées de chaque type (bases et archives de photos) par le conteneur `backup`. |
@@ -168,8 +169,9 @@ Avec Ollama sur l'hôte et Apogée dans Docker : `AI_BASE_URL=http://host.docker
 ```
 
 - **Coût** : environ 1,5 à 2 centimes de dollar par étiquette avec le modèle par défaut (mesuré : environ 2 300 tokens en entrée, 300 à 450 en sortie, 5 à 6 s), facturés par le fournisseur sur votre compte.
-- **Confidentialité** : seule la photo de l'étiquette part chez le fournisseur choisi, avec les indices déjà saisis (producteur, millésime…). Avec un Ollama local, rien ne quitte votre réseau. Les photos restent sur votre serveur, dans `data/photos/`.
-- **Limite quotidienne** : `AI_DAILY_LIMIT_PER_HOUSEHOLD` (100 par défaut) protège votre budget, avec un compteur par foyer.
+- **Confidentialité** : pour une étiquette, seule la photo part chez le fournisseur choisi, avec les indices déjà saisis (producteur, millésime…). Pour un accord mets-vins, ce sont le texte du repas et la liste des vins en stock (identité, phase, quantité, vos notes), jamais les lieux ni les photos ; ni le texte ni la réponse ne sont enregistrés sur le serveur. Avec un Ollama local, rien ne quitte votre réseau. Les photos restent sur votre serveur, dans `data/photos/`.
+- **Limite quotidienne** : `AI_DAILY_LIMIT_PER_HOUSEHOLD` (100 par défaut) protège votre budget, avec un compteur par foyer, commun aux étiquettes et aux accords.
+- **Modèle local et grosse cave** : un accord envoie toute la cave en stock (300 vins au plus), la réponse peut être lente avec un modèle local, et échoue au-delà de 60 s.
 - **Vérifier la configuration** : la page Administration affiche le fournisseur, le modèle et le nombre d'analyses du jour, avec un bouton de test (un appel réel, quelques centimes). La clé n'est jamais affichée.
 
 ### Sauvegardes
@@ -218,6 +220,7 @@ You run it on your own server with Docker, and your data stays with you. On a ph
 - **What to open**: bottles in stock grouped by phase (Overdue, Drink soon, At its peak, Ready, Not yet), with filters you can combine.
 - **Drinking window** for each wine: drink from, peak, drink by. You enter it, or the AI estimates it.
 - **Label photo** (optional): the AI reads the label and fills in the wine sheet, which you check before saving. Works with Anthropic or any OpenAI-compatible API, including a local Ollama.
+- **Food pairing** (optional, same AI): describe a dish, a menu or an occasion, and for each dish the AI suggests up to 3 bottles from your own cellar, with the reason for each match.
 - **Stock by location** and position (cellar, pantry, rack A3…), with quick actions: Drunk, +/−, move, undo.
 - **Cellar**: search, filters by location, colour and phase, history of bottles drunk.
 - **Offline**: browse and update stock without a connection. Changes are sent when you are back online.
@@ -266,7 +269,7 @@ Sign-up is by invitation only. Household members invite people from Account, the
 | `AI_API_KEY` | (empty) | Provider API key. Optional for a local server (Ollama). |
 | `AI_MODEL` | `claude-opus-5-5` (Anthropic) | Model to use. Required with `openai-compatible`. |
 | `AI_BASE_URL` | (empty) | API address, required with `openai-compatible` (for example `https://api.openai.com/v1`). |
-| `AI_DAILY_LIMIT_PER_HOUSEHOLD` | `100` | Billed analyses per day and per household (successful, or a refused / unusable answer). `0` = unlimited. |
+| `AI_DAILY_LIMIT_PER_HOUSEHOLD` | `100` | Billed AI requests per day and per household, labels and pairings together (successful, or a refused / unusable answer). `0` = unlimited. |
 | `VAPID_SUBJECT` | `mailto:admin@` + `ORIGIN` domain | Contact sent to push services, as `mailto:you@example.com`. Optional. |
 | `PHOTOS_DIR` | `photos/` next to the database (`/data/photos` in the image) | Folder for label photos, inside the data volume. Don't change it with Docker. |
 | `BACKUP_RETENTION` | `30` | Number of backups of each kind (databases and photo archives) kept by the `backup` container. |
@@ -339,8 +342,9 @@ With Ollama on the host and Apogée in Docker: `AI_BASE_URL=http://host.docker.i
 ```
 
 - **Cost**: about 1.5 to 2 US cents per label with the default model (measured: about 2,300 input tokens, 300 to 450 output tokens, 5 to 6 s), billed by the provider to your account.
-- **Privacy**: only the label photo goes to the provider you chose, along with any hints already typed in (producer, vintage…). With a local Ollama, nothing leaves your network. Photos stay on your server, in `data/photos/`.
-- **Daily limit**: `AI_DAILY_LIMIT_PER_HOUSEHOLD` (100 by default) protects your budget, with one counter per household.
+- **Privacy**: for a label, only the photo goes to the provider you chose, along with any hints already typed in (producer, vintage…). For a food pairing, it is the meal text and the list of wines in stock (identity, phase, quantity, your notes), never the locations or the photos; neither the text nor the answer is stored on the server. With a local Ollama, nothing leaves your network. Photos stay on your server, in `data/photos/`.
+- **Daily limit**: `AI_DAILY_LIMIT_PER_HOUSEHOLD` (100 by default) protects your budget, with one counter per household shared by labels and pairings.
+- **Local model and large cellar**: a pairing sends the whole cellar in stock (300 wines at most), so the answer can be slow with a local model, and fails after 60 s.
 - **Check the setup**: the Administration page shows the provider, the model and today's analysis count, with a test button (one real call, a few cents). The key is never displayed.
 
 ### Backups

@@ -13,9 +13,11 @@
   import type { StockOp } from '$lib/server/stock';
 
   // `row` comes with the pending gestures applied (optimistic overlay): the count drops at once.
-  type Props = { row: CellarRow; block?: boolean };
+  // `ondrink` runs as soon as the gesture starts: a modal parent closes itself there, so the verdict
+  // sheet and the undo toast are not inert behind it.
+  type Props = { row: CellarRow; block?: boolean; ondrink?: () => void };
 
-  let { row, block = false }: Props = $props();
+  let { row, block = false, ondrink }: Props = $props();
 
   const lots = $derived(row.lots.filter((l) => l.quantity > 0));
   let picking = $state(false);
@@ -32,6 +34,9 @@
     if (busy) return;
     busy = true;
     picking = false;
+    // Read now: once the last bottle is gone, the parent may have dropped the row (and this button).
+    const { wine } = row;
+    ondrink?.();
     const op: StockOp = { opId: newOpId(), kind: 'consume', lotId: lot.lotId, consumedOn: today() };
     let queued = false;
     try {
@@ -42,11 +47,11 @@
       queued = r.status === 'queued';
       const ref = reviewRefAfterDrink(op, r);
       if (ref) {
-        const message = queued ? m.offline_saved() : m.drink_toast({ wine: wineTitle(row.wine) });
+        const message = queued ? m.offline_saved() : m.drink_toast({ wine: wineTitle(wine) });
         // The verdict sheet is a modal <dialog>: a toast shown now would be inert behind it,
         // so the toast (with its undo) waits for the sheet to close.
         askVerdict({
-          title: `${wineTitle(row.wine)} ${row.wine.vintage ?? m.wine_nv()}`,
+          title: `${wineTitle(wine)} ${wine.vintage ?? m.wine_nv()}`,
           ref,
           verdict: null,
           note: null,
