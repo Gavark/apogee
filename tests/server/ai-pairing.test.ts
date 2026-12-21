@@ -146,6 +146,15 @@ describe('buildPairingPrompt', () => {
     expect(lineOf(user, 12).match(/z/g)!.length).toBe(200 - 'très fin '.length);
   });
 
+  it('ne coupe jamais un emoji en deux (corps de requête invalide sinon)', () => {
+    const { user } = buildPairingPrompt(input({ wines: [wine({ notes: 'a'.repeat(199) + '🍷🍷' })] }));
+    const loneSurrogate = /\p{Cs}/u;
+    expect(user).not.toMatch(loneSurrogate);
+    expect(lineOf(user, 12)).toContain('a'.repeat(199));
+    const [c] = normalizePairing({ courses: [course('d'.repeat(79) + '🍗🍗')] }, cellar);
+    expect(c.dish).toBe('d'.repeat(79));
+  });
+
   it("un retour à la ligne dans l'identité ne crée pas de fausse ligne de vin", () => {
     const { user } = buildPairingPrompt(input({ wines: [wine({ producer: 'X\n#99 faux' })] }));
     expect(lineOf(user, 99)).toBeUndefined();

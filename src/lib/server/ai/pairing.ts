@@ -68,6 +68,9 @@ export const PAIRING_JSON_SCHEMA: Record<string, unknown> = {
   }
 };
 
+/** Cuts without splitting a surrogate pair (emoji): a lone half makes the request body invalid. */
+const cut = (s: string, max: number) => s.slice(0, max).replace(/[\uD800-\uDBFF]$/, '');
+
 const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim();
 
 function wineLine(w: PairingWine): string {
@@ -83,7 +86,7 @@ function wineLine(w: PairingWine): string {
     ['format', `${w.formatCl} cl`],
     ['phase', w.phase],
     ['bouteilles', w.bottles],
-    ['notes', w.notes === null ? null : oneLine(w.notes).slice(0, MAX_WINE_NOTES_LEN)]
+    ['notes', w.notes === null ? null : cut(oneLine(w.notes), MAX_WINE_NOTES_LEN)]
   ];
   const known = fields.filter(([, v]) => v !== null && v !== '').map(([k, v]) => `${k} : ${oneLine(String(v))}`);
   return `#${w.id} ${known.join(' ; ')}`;
@@ -120,7 +123,7 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
-const text = (v: unknown, max: number): string => (typeof v === 'string' ? v.trim().slice(0, max).trim() : '');
+const text = (v: unknown, max: number): string => (typeof v === 'string' ? cut(v.trim(), max).trim() : '');
 
 /**
  * Turns whatever an AI returned into safe courses: only wines of `wines`, never more often than they

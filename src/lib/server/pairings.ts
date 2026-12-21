@@ -29,9 +29,9 @@ export type PairingOutcome =
 export function pairingWines(rows: CellarRow[]): PairingWine[] {
   let kept = rows.filter((r) => r.bottles > 0);
   if (kept.length > MAX_PAIRING_WINES) {
-    kept = homeSections(kept.filter((r) => r.phase !== 'too_young'))
-      .flatMap((s) => s.rows)
-      .slice(0, MAX_PAIRING_WINES);
+    const byUrgency = homeSections(kept).flatMap((s) => s.rows);
+    const young = (r: CellarRow) => r.phase === 'too_young';
+    kept = [...byUrgency.filter((r) => !young(r)), ...byUrgency.filter(young)].slice(0, MAX_PAIRING_WINES);
   }
   return kept
     .map(({ wine: w, phase, bottles }) => ({

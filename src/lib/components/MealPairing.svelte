@@ -9,57 +9,23 @@
   import PhaseBadge from '$lib/components/PhaseBadge.svelte';
   import Sheet from '$lib/components/Sheet.svelte';
   import { network } from '$lib/offline/online.svelte';
-  import { reload } from '$lib/offline/pending.svelte';
-  import { requestPairing } from '$lib/pairing-client';
-  import { joinRows, loadPairing, savePairing, type StoredPairing } from '$lib/pairing-store';
-  import { SessionExpiredError } from '$lib/stock-client';
-  import { pairingErrorMessage, wineTitle } from '$lib/wine-labels';
+  import { askPairing, pairing, usePairingFor } from '$lib/pairing-state.svelte';
+  import { joinRows } from '$lib/pairing-store';
+  import { wineTitle } from '$lib/wine-labels';
   import type { CellarRow } from '$lib/server/wines';
 
   /** `rows`: the whole cellar in stock, pending gestures applied. */
   let { rows, userId }: { rows: CellarRow[]; userId: number } = $props();
 
   let open = $state(false);
-  let menu = $state('');
-  let loading = $state(false);
-  let error = $state<string | null>(null);
-  /** The last answer: kept until the next one, even across pages (see pairing-store). */
-  let last = $state.raw<StoredPairing | null>(null);
-  const courses = $derived(last ? joinRows(last.courses, rows) : []);
+  const courses = $derived(pairing.last ? joinRows(pairing.last.courses, rows) : []);
 
-  function storage(): Storage | null {
-    try {
-      return sessionStorage;
-    } catch {
-      return null;
-    }
-  }
+  onMount(() => usePairingFor(userId));
 
-  onMount(() => {
-    last = loadPairing(storage(), userId);
-    menu = last?.menu ?? '';
-  });
-
-  // Closing the sheet meanwhile does not cancel anything: the answer is billed, so it is kept.
-  async function submit(e: SubmitEvent) {
+  // Closing the sheet or leaving the page cancels nothing (see pairing-state).
+  function submit(e: SubmitEvent) {
     e.preventDefault();
-    const asked = menu.trim();
-    if (loading || !asked) return;
-    loading = true;
-    error = null;
-    try {
-      const outcome = await requestPairing(asked);
-      if (outcome.ok) {
-        last = { menu: asked, courses: outcome.courses };
-        savePairing(storage(), userId, last);
-        // The cellar may have changed on another device since this page was loaded.
-        reload().catch(() => {});
-      } else error = pairingErrorMessage(outcome.error);
-    } catch (err) {
-      if (!(err instanceof SessionExpiredError)) error = pairingErrorMessage('unavailable');
-    } finally {
-      loading = false;
-    }
+    void askPairing();
   }
 
   const where = (row: CellarRow) =>
@@ -69,7 +35,7 @@
       .join(', ');
 </script>
 
-<Button variant="secondary" block disabled={!network.online && !last} onclick={() => (open = true)}>
+<Button variant="secondary" block disabled={!network.online && !pairing.last} onclick={() => (open = true)}>
   <ForkKnife size={20} aria-hidden="true" />{m.pairing_open()}
 </Button>
 
@@ -85,16 +51,16 @@
             maxlength="500"
             required
             placeholder={m.pairing_menu_placeholder()}
-            bind:value={menu}
+            bind:value={pairing.menu}
           ></textarea>
         {/snippet}
       </Field>
-      <Button type="submit" block disabled={loading || !menu.trim()}>{m.pairing_submit()}</Button>
+      <Button type="submit" block disabled={pairing.loading || !pairing.menu.trim()}>{m.pairing_submit()}</Button>
     </form>
   {/if}
 
-  {#if error}<p class="error" role="alert">{error}</p>{/if}
-  {#if loading}
+  {#if pairing.error}<p class="error" role="alert">{pairing.error}</p>{/if}
+  {#if pairing.loading}
     <p class="muted" role="status">{m.pairing_loading()}</p>
   {:else}
     {#each courses as course, i (i)}
@@ -113,7 +79,7 @@
                   {/if}
                 </a>
                 {#if w.row}
-                  <div><DrinkButton row={w.row} ondrink={() => (open = false)} /></div>
+                  <div class="drink"><DrinkButton row={w.row} ondrink={() => (open = false)} /></div>
                 {/if}
                 {#if w.reason}<p>{w.reason}</p>{/if}
                 {#if w.row?.phase === 'too_young' && w.row.wine.drinkFrom !== null}
@@ -144,6 +110,7 @@
   .course .muted { margin-top: var(--s-2); font-size: var(--fs-sm); }
   ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
   li {
+    position: relative;
     display: grid;
     grid-template-columns: 1fr auto;
     align-items: center;
@@ -162,6 +129,9 @@
     color: inherit;
     text-decoration: none;
   }
+  /* The whole card opens the wine, except the drink button above it. */
+  .main::after { content: ''; position: absolute; inset: 0; border-radius: var(--r-card); }
+  .drink { position: relative; z-index: 1; }
   .name { overflow-wrap: anywhere; font-weight: var(--fw-semibold); }
   .meta { color: var(--c-text-muted); font-size: var(--fs-sm); overflow-wrap: anywhere; }
   .stock { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); }

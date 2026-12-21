@@ -59,7 +59,7 @@ Ce chantier lève le non-objectif v1 « accords mets-vins » du design d'origine
 ### Ce qui est envoyé à l'IA
 
 - Les vins du foyer **avec au moins une bouteille en stock**, chacun sous forme compacte : identifiant, producteur, cuvée, appellation, région, pays, couleur, millésime, cépages, format, phase (code), nombre de bouteilles, notes du vin tronquées à 200 caractères. Pas de lieu, pas de photo, pas de donnée d'utilisateur.
-- **Plafond : 300 vins.** Au-delà, on retire d'abord les vins `too_young`, puis, s'il en reste trop, on garde les 300 premiers dans l'ordre d'urgence (`HOME_SECTION_ORDER`). Le plafond est une constante du code, pas une variable d'environnement.
+- **Plafond : 300 vins.** Au-delà, on garde les 300 premiers dans l'ordre d'urgence (`HOME_SECTION_ORDER`), les vins `too_young` passant en dernier : ce sont les premiers retirés, mais pas plus que nécessaire (précisé à la revue finale : les retirer tous rendait « vide » une grande cave jeune). Le plafond est une constante du code, pas une variable d'environnement.
 - L'année courante (fuseau de l'utilisateur) et la langue de l'interface (`fr` / `en`) pour la rédaction.
 
 ### Consignes données à l'IA (prompt)

@@ -67,10 +67,14 @@ describe('pairingWines', () => {
     expect(pairingWines([...range(1, 250, 'ready'), ...range(251, 50, 'too_young')])).toHaveLength(MAX_PAIRING_WINES);
   });
 
-  it("au-delà du plafond, retire d'abord les vins trop jeunes", () => {
+  it("au-delà du plafond, retire d'abord des vins trop jeunes, pas plus que nécessaire", () => {
     const out = pairingWines([...range(1, 50, 'too_young'), ...range(51, 251, 'ready')]);
-    expect(out).toHaveLength(251);
-    expect(out.some((w) => w.phase === 'too_young')).toBe(false);
+    expect(out).toHaveLength(300);
+    expect(out.filter((w) => w.phase === 'ready')).toHaveLength(251);
+  });
+
+  it("une grande cave entièrement jeune n'est pas vide", () => {
+    expect(pairingWines(range(1, 320, 'too_young'))).toHaveLength(300);
   });
 
   it("s'il en reste trop, garde les 300 premiers par urgence", () => {
