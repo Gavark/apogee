@@ -6,7 +6,8 @@ import { eq } from 'drizzle-orm';
 import { makeTestDb } from '../helpers/db';
 import { makeHousehold, makeUser, makeLocation } from '../helpers/fixtures';
 import { fakeProvider, sampleAnalysis } from '../helpers/fake-ai';
-import { analyzeAndStore, countAnalysesToday, getOwnedAnalysis } from '../../src/lib/server/label-analyses';
+import { countAiCallsToday } from '../../src/lib/server/ai-quota';
+import { analyzeAndStore, getOwnedAnalysis } from '../../src/lib/server/label-analyses';
 import { savePhoto } from '../../src/lib/server/photos';
 import { createWine, deleteWine, type WineInput } from '../../src/lib/server/wines';
 import { deleteHouseholdAsAdmin } from '../../src/lib/server/households';
@@ -148,15 +149,24 @@ describe('analyzeAndStore', () => {
   it('invalid_response et refused (facturés) comptent dans la limite ; unavailable/auth/rate_limited non', async () => {
     for (const code of ['unavailable', 'auth', 'rate_limited'] as const)
       await analyzeAndStore(tdb.db, ctx, fakeProvider(new AiError(code)), input());
-    expect(countAnalysesToday(tdb.db, hid, 'Europe/Paris')).toBe(0);
+    expect(countAiCallsToday(tdb.db, hid, 'Europe/Paris')).toBe(0);
     await analyzeAndStore(tdb.db, ctx, fakeProvider(new AiError('invalid_response')), input());
-    expect(countAnalysesToday(tdb.db, hid, 'Europe/Paris')).toBe(1);
+    expect(countAiCallsToday(tdb.db, hid, 'Europe/Paris')).toBe(1);
     await analyzeAndStore(tdb.db, ctx, fakeProvider(new AiError('refused')), input());
-    expect(countAnalysesToday(tdb.db, hid, 'Europe/Paris')).toBe(2);
+    expect(countAiCallsToday(tdb.db, hid, 'Europe/Paris')).toBe(2);
     const ok = fakeProvider(sampleAnalysis());
     const out = await analyzeAndStore(tdb.db, ctx, ok, input({ dailyLimit: 2 }));
     expect(out).toMatchObject({ ok: false, error: 'limit_reached' });
     expect(ok.calls).toHaveLength(0);
+  });
+
+  it("les accords du jour consomment la même limite", async () => {
+    for (let i = 0; i < 2; i++)
+      tdb.db.insert(tdb.schema.pairingRequests).values({ householdId: hid, userId: ctx.userId, courses: 1, model: 'm' }).run();
+    const p = fakeProvider(sampleAnalysis());
+    const out = await analyzeAndStore(tdb.db, ctx, p, input({ dailyLimit: 2 }));
+    expect(out).toMatchObject({ ok: false, error: 'limit_reached' });
+    expect(p.calls).toHaveLength(0);
   });
 
   it('le modèle réellement servi est stocké (ligne et résultat)', async () => {
@@ -219,7 +229,7 @@ describe('analyzeAndStore', () => {
   });
 });
 
-describe('countAnalysesToday', () => {
+describe('countAiCallsToday', () => {
   it('suit le fuseau (23h30 UTC le 31/12 = lendemain à Paris)', () => {
     const ts = (iso: string) => Math.floor(Date.parse(iso) / 1000);
     const ok = (iso: string) =>
@@ -233,13 +243,13 @@ describe('countAnalysesToday', () => {
       .values({ householdId: hid, errorCode: 'unavailable', createdAt: ts('2026-12-31T23:25:00Z') })
       .run();
     const now = new Date('2026-12-31T23:30:00Z');
-    expect(countAnalysesToday(tdb.db, hid, 'Europe/Paris', now)).toBe(2);
-    expect(countAnalysesToday(tdb.db, hid, 'UTC', now)).toBe(3);
-    expect(countAnalysesToday(tdb.db, hid + 1, 'Europe/Paris', now)).toBe(0);
+    expect(countAiCallsToday(tdb.db, hid, 'Europe/Paris', now)).toBe(2);
+    expect(countAiCallsToday(tdb.db, hid, 'UTC', now)).toBe(3);
+    expect(countAiCallsToday(tdb.db, hid + 1, 'Europe/Paris', now)).toBe(0);
   });
 });
 
-describe('countAnalysesToday : changements d heure', () => {
+describe('countAiCallsToday : changements d heure', () => {
   const ts = (iso: string) => Math.floor(Date.parse(iso) / 1000);
   const ok = (iso: string) =>
     tdb.db.insert(tdb.schema.labelAnalyses).values({ householdId: hid, result: '{}', createdAt: ts(iso) }).run();
@@ -247,13 +257,13 @@ describe('countAnalysesToday : changements d heure', () => {
   it('Paris, 29/03/2026 (heure d ete) : minuit local = 23:00Z la veille', () => {
     ok('2026-03-28T22:30:00Z'); // 23:30 on the 28th: not today
     ok('2026-03-28T23:30:00Z'); // 00:30 on the 29th
-    expect(countAnalysesToday(tdb.db, hid, 'Europe/Paris', new Date('2026-03-29T12:00:00Z'))).toBe(1);
+    expect(countAiCallsToday(tdb.db, hid, 'Europe/Paris', new Date('2026-03-29T12:00:00Z'))).toBe(1);
   });
 
   it('Paris, 25/10/2026 (heure d hiver) : minuit local = 22:00Z la veille', () => {
     ok('2026-10-24T21:30:00Z'); // 23:30 on the 24th: not today
     ok('2026-10-24T22:30:00Z'); // 00:30 on the 25th
-    expect(countAnalysesToday(tdb.db, hid, 'Europe/Paris', new Date('2026-10-25T12:00:00Z'))).toBe(1);
+    expect(countAiCallsToday(tdb.db, hid, 'Europe/Paris', new Date('2026-10-25T12:00:00Z'))).toBe(1);
   });
 });
 

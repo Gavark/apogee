@@ -1,4 +1,4 @@
-import { and, gte, isNotNull, sql } from 'drizzle-orm';
+import { and, gte, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 import * as schema from '$lib/server/db/schema';
 import { aiDailyLimit, describeAiConfig, readAiConfig } from '$lib/server/ai/config';
@@ -14,6 +14,7 @@ export type AiStatus = {
   configured: boolean;
   dailyLimit: number;
   analysesToday: number;
+  pairingsToday: number;
 };
 
 /** Instance-wide state of the AI feature. Never includes the API key, nor any per-household detail. */
@@ -24,7 +25,17 @@ export function aiStatus(db: DB, env: Env, now: Date = new Date()): AiStatus {
     .from(schema.labelAnalyses)
     .where(and(isNotNull(schema.labelAnalyses.result), gte(schema.labelAnalyses.createdAt, startOfUtcDay)))
     .get()!;
-  return { ...describeAiConfig(readAiConfig(env)), dailyLimit: aiDailyLimit(env), analysesToday: n };
+  const pairings = db
+    .select({ n: sql<number>`count(*)` })
+    .from(schema.pairingRequests)
+    .where(and(isNull(schema.pairingRequests.errorCode), gte(schema.pairingRequests.createdAt, startOfUtcDay)))
+    .get()!;
+  return {
+    ...describeAiConfig(readAiConfig(env)),
+    dailyLimit: aiDailyLimit(env),
+    analysesToday: n,
+    pairingsToday: pairings.n
+  };
 }
 
 export type AiTestResult = { ok: true; model: string; ms: number } | { ok: false; error: AiErrorCode };
