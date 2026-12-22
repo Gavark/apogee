@@ -81,6 +81,14 @@
     padding: var(--s-2) var(--s-4) calc(var(--s-6) + env(safe-area-inset-bottom));
     overflow-y: auto;
     max-height: 85dvh;
+    /* At either end of the list, a swipe stays in the sheet instead of moving the page. */
+    overscroll-behavior: contain;
+  }
+
+  /* The modal makes the page inert, but a touch swipe can still scroll it: hold it still
+     while a sheet is open (short content, or the end of a long list). */
+  :global(html:has(dialog.sheet[open])) {
+    overflow: hidden;
   }
 
   .grip {
