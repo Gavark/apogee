@@ -1,12 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { joinRows, loadPairing, savePairing, type StoredPairing } from '../../src/lib/pairing-store';
+import { forgetPairing, joinRows, loadPairing, savePairing, type StoredPairing } from '../../src/lib/pairing-store';
 import type { CellarRow } from '../../src/lib/server/wines';
 
 function memory(initial: Record<string, string> = {}): Storage {
   const data = new Map(Object.entries(initial));
   return {
     getItem: (k: string) => data.get(k) ?? null,
-    setItem: (k: string, v: string) => void data.set(k, v)
+    setItem: (k: string, v: string) => void data.set(k, v),
+    removeItem: (k: string) => void data.delete(k)
   } as unknown as Storage;
 }
 const wine = (wineId: number) => ({ wineId, producer: `P${wineId}`, cuvee: null, vintage: 2019, reason: 'Fin.' });
@@ -20,13 +21,24 @@ describe('savePairing / loadPairing', () => {
     expect(loadPairing(s, 2)).toBeNull();
   });
 
+  it("forgetPairing efface la proposition de cet utilisateur seulement", () => {
+    const s = memory();
+    savePairing(s, 1, sample);
+    savePairing(s, 2, sample);
+    forgetPairing(s, 1);
+    expect(loadPairing(s, 1)).toBeNull();
+    expect(loadPairing(s, 2)).toEqual(sample);
+  });
+
   it('stockage absent ou qui lève : aucune exception', () => {
     const broken = {
       getItem: () => { throw new Error('denied'); },
-      setItem: () => { throw new Error('quota'); }
+      setItem: () => { throw new Error('quota'); },
+      removeItem: () => { throw new Error('denied'); }
     } as unknown as Storage;
     for (const s of [null, broken]) {
       expect(() => savePairing(s, 1, sample)).not.toThrow();
+      expect(() => forgetPairing(s, 1)).not.toThrow();
       expect(loadPairing(s, 1)).toBeNull();
     }
   });

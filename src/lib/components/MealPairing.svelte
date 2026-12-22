@@ -7,9 +7,9 @@
   import Field from '$lib/components/Field.svelte';
   import NetworkRequired from '$lib/components/NetworkRequired.svelte';
   import PhaseBadge from '$lib/components/PhaseBadge.svelte';
-  import Sheet from '$lib/components/Sheet.svelte';
+  import Sheet, { type SheetCloseReason } from '$lib/components/Sheet.svelte';
   import { network } from '$lib/offline/online.svelte';
-  import { askPairing, pairing, usePairingFor } from '$lib/pairing-state.svelte';
+  import { askPairing, clearPairing, pairing, usePairingFor } from '$lib/pairing-state.svelte';
   import { joinRows } from '$lib/pairing-store';
   import { wineTitle } from '$lib/wine-labels';
   import type { CellarRow } from '$lib/server/wines';
@@ -28,6 +28,12 @@
     void askPairing();
   }
 
+  // The close button empties the sheet; a tap outside or Escape keeps it to come back to.
+  function close(reason: SheetCloseReason) {
+    open = false;
+    if (reason === 'button') clearPairing();
+  }
+
   const where = (row: CellarRow) =>
     row.lots
       .filter((l) => l.quantity > 0)
@@ -39,7 +45,7 @@
   <ForkKnife size={20} aria-hidden="true" />{m.pairing_open()}
 </Button>
 
-<Sheet {open} onclose={() => (open = false)} title={m.pairing_title()}>
+<Sheet {open} onclose={close} title={m.pairing_title()}>
   <NetworkRequired />
   {#if network.online}
     <form onsubmit={submit}>

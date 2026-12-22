@@ -5,7 +5,7 @@ vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}), invalidateAll: 
 vi.mock('../../src/lib/pairing-client', () => ({ requestPairing }));
 
 import * as m from '../../src/paraglide/messages';
-import { askPairing, pairing, usePairingFor } from '../../src/lib/pairing-state.svelte';
+import { askPairing, clearPairing, pairing, usePairingFor } from '../../src/lib/pairing-state.svelte';
 import { loadPairing } from '../../src/lib/pairing-store';
 import { SessionExpiredError } from '../../src/lib/stock-client';
 
@@ -20,7 +20,11 @@ let user = 100;
 let storage: Storage;
 beforeEach(() => {
   const data = new Map<string, string>();
-  storage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) } as unknown as Storage;
+  storage = {
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => void data.set(k, v),
+    removeItem: (k: string) => void data.delete(k)
+  } as unknown as Storage;
   vi.stubGlobal('sessionStorage', storage);
   requestPairing.mockReset();
   usePairingFor(++user);
@@ -43,6 +47,37 @@ describe('pairing state', () => {
     expect(pairing.loading).toBe(false);
     expect(pairing.last?.courses[0].dish).toBe('Poulet');
     expect(loadPairing(storage, user)?.menu).toBe('poulet rôti');
+  });
+
+  it('clearPairing efface le texte, la réponse, le message et la mémoire', async () => {
+    requestPairing.mockResolvedValueOnce(ok('Poulet'));
+    pairing.menu = 'poulet';
+    await askPairing();
+    pairing.error = 'oups';
+    clearPairing();
+    expect(pairing).toMatchObject({ menu: '', last: null, error: null, loading: false });
+    expect(loadPairing(storage, user)).toBeNull();
+    usePairingFor(++user);
+    usePairingFor(--user); // remounted later: still nothing
+    expect(pairing.last).toBeNull();
+  });
+
+  it("clearPairing pendant une demande : la réponse arrivée ensuite n'est ni affichée ni gardée", async () => {
+    const d = deferred<unknown>();
+    requestPairing.mockReturnValue(d.promise);
+    pairing.menu = 'poulet';
+    const asked = askPairing();
+    clearPairing();
+    expect(pairing.loading).toBe(false);
+    d.resolve(ok('Poulet'));
+    await asked;
+    expect(pairing).toMatchObject({ menu: '', last: null, error: null, loading: false });
+    expect(loadPairing(storage, user)).toBeNull();
+    // A new request can start right away.
+    requestPairing.mockResolvedValueOnce(ok('Comté'));
+    pairing.menu = 'comté';
+    await askPairing();
+    expect(pairing.last?.courses[0].dish).toBe('Comté');
   });
 
   it('un autre compte ne voit ni la réponse ni la demande du précédent', async () => {
