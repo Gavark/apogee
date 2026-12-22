@@ -1,3 +1,8 @@
+<script module lang="ts">
+  /** How the sheet was closed: its close button, a tap outside it, or Escape. */
+  export type SheetCloseReason = 'button' | 'backdrop' | 'escape';
+</script>
+
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import X from 'phosphor-svelte/lib/X';
@@ -5,7 +10,7 @@
 
   type Props = {
     open: boolean;
-    onclose: () => void;
+    onclose: (reason: SheetCloseReason) => void;
     title?: string;
     children: Snippet;
   };
@@ -25,12 +30,12 @@
 
   function onCancel(e: Event) {
     e.preventDefault();
-    onclose();
+    onclose('escape');
   }
 
   // A click that lands on the <dialog> itself (not its content) is the backdrop.
   function onClick(e: MouseEvent) {
-    if (e.target === dialog) onclose();
+    if (e.target === dialog) onclose('backdrop');
   }
 </script>
 
@@ -45,7 +50,7 @@
     <div class="grip" aria-hidden="true"></div>
     <header class="sheet-head">
       {#if title}<h2 id="{uid}-title">{title}</h2>{/if}
-      <button type="button" class="close" aria-label={m.sheet_close()} onclick={onclose}>
+      <button type="button" class="close" aria-label={m.sheet_close()} onclick={() => onclose('button')}>
         <X size={20} weight="bold" aria-hidden="true" />
       </button>
     </header>

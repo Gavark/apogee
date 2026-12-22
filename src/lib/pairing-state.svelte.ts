@@ -1,6 +1,6 @@
 import { reload } from '$lib/offline/pending.svelte';
 import { requestPairing } from '$lib/pairing-client';
-import { loadPairing, savePairing, type StoredPairing } from '$lib/pairing-store';
+import { forgetPairing, loadPairing, savePairing, type StoredPairing } from '$lib/pairing-store';
 import { SessionExpiredError } from '$lib/stock-client';
 import { pairingErrorMessage } from '$lib/wine-labels';
 
@@ -18,6 +18,8 @@ export const pairing = $state<{
 
 /** The user the state above belongs to. */
 let owner: number | null = null;
+/** Bumped by clearPairing: an answer to a request made before is dropped. */
+let generation = 0;
 
 function storage(): Storage | null {
   try {
@@ -42,6 +44,7 @@ export async function askPairing(): Promise<void> {
   if (pairing.loading || !menu || userId === null) return;
   pairing.loading = true;
   pairing.error = null;
+  const asked = generation;
 
   let last: StoredPairing | null = null;
   let error: string | null = null;
@@ -53,6 +56,8 @@ export async function askPairing(): Promise<void> {
     if (!(e instanceof SessionExpiredError)) error = pairingErrorMessage('unavailable');
   }
 
+  // Cleared meanwhile: the user wants nothing kept, this answer included.
+  if (generation !== asked) return;
   if (last) savePairing(storage(), userId, last);
   // Another account took over the tab meanwhile: this answer is not theirs.
   if (owner !== userId) return;
@@ -63,4 +68,11 @@ export async function askPairing(): Promise<void> {
     // The cellar may have changed on another device since the page was loaded.
     reload().catch(() => {});
   }
+}
+
+/** Empties the sheet and forgets the last answer, a request still running included. */
+export function clearPairing(): void {
+  generation++;
+  if (owner !== null) forgetPairing(storage(), owner);
+  Object.assign(pairing, { menu: '', loading: false, error: null, last: null });
 }

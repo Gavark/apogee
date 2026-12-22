@@ -21,6 +21,15 @@ export function savePairing(storage: Storage | null, userId: number, p: StoredPa
   }
 }
 
+/** Forgets this user's last answer (the sheet's close button). */
+export function forgetPairing(storage: Storage | null, userId: number): void {
+  try {
+    storage?.removeItem(key(userId));
+  } catch {
+    // Nothing stored that can be removed.
+  }
+}
+
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 
 function isStoredPairing(v: unknown): v is StoredPairing {
